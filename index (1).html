@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>NovaSocial - Plataforma Profissional</title>
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: #000;
+  color: #fff;
+  overflow: hidden;
+}
+
+/* Feed principal */
+.feed {
+  height: 100vh;
+  overflow-y: scroll;
+  scroll-snap-type: y mandatory;
+  scroll-behavior: smooth;
+}
+
+.feed::-webkit-scrollbar {
+  display: none;
+}
+
+.video-card {
+  height: 100vh;
+  position: relative;
+  scroll-snap-align: start;
+  background: #000;
+}
+
+video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Overlay de informações */
+.overlay {
+  position: absolute;
+  bottom: 90px;
+  left: 16px;
+  z-index: 10;
+  background: linear-gradient(to top, rgba(0,0,0,0.7), transparent);
+  padding: 12px;
+  border-radius: 12px;
+  max-width: 70%;
+}
+
+.username {
+  font-weight: bold;
+  font-size: 16px;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.follow-btn {
+  background: #ff0050;
+  border: none;
+  color: white;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  cursor: pointer;
+  font-weight: bold;
+  transition: 0.2s;
+}
+
+.follow-btn.following {
+  background: #27272a;
+}
+
+.caption {
+  font-size: 14px;
+  opacity: 0.9;
+}
+
+/* Ações laterais */
+.actions {
+  position: absolute;
+  right: 12px;
+  bottom: 100px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  z-index: 10;
+}
+
+.action-btn {
+  background: rgba(0,0,0,0.5);
+  border: none;
+  color: white;
+  font-size: 28px;
+  cursor: pointer;
+  border-radius: 50%;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  backdrop-filter: blur(8px);
+  transition: transform 0.1s;
+}
+
+.action-btn span {
+  font-size: 12px;
+  font-weight: normal;
+}
+
+.action-btn:active {
+  transform: scale(0.95);
+}
+
+.liked {
+  color: #ff0050;
+}
+
+/* Navegação inferior */
+.nav {
+  position: fixed;
+  bottom: 0;
+  width: 100%;
+  background: rgba(0,0,0,0.8);
+  backdrop-filter: blur(20px);
+  display: flex;
+  justify-content: space-around;
+  padding: 12px 0;
+  z-index: 20;
+  border-top: 1px solid rgba(255,255,255,0.1);
+}
+
+.nav-btn {
+  background: none;
+  border: none;
+  color: #fff;
+  font-size: 24px;
+  cursor: pointer;
+  padding: 8px;
+  transition: 0.2s;
+  opacity: 0.7;
+}
+
+.nav-btn.active {
+  opacity: 1;
+  color: #ff0050;
+}
+
+/* Modal de mensagens */
+.modal {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.95);
+  z-index: 100;
+  backdrop-filter: blur(12px);
+  flex-direction: column;
+}
+
+.modal-header {
+  padding: 20px;
+  border-bottom: 1px solid #27272a;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modal-header h2 {
+  font-size: 20px;
+}
+
+.close-modal {
+  background: none;
+  border: none;
+  color: white;
+  font-size: 28px;
+  cursor: pointer;
+}
+
+.chat-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+}
+
+.chat-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: #1a1a1a;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.chat-item:hover {
+  background: #27272a;
+}
+
+.chat-avatar {
+  width: 48px;
+  height: 48px;
+  background: #ff0050;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 20px;
+}
+
+.chat-info h4 {
+  font-size: 16px;
+}
+
+.chat-info p {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.chat-window {
+  display: none;
+  flex-direction: column;
+  height: 100%;
+}
+
+.chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.message {
+  max-width: 70%;
+  padding: 10px 14px;
+  border-radius: 18px;
+  font-size: 14px;
+}
+
+.message.sent {
+  background: #ff0050;
+  align-self: flex-end;
+  border-bottom-right-radius: 4px;
+}
+
+.message.received {
+  background: #27272a;
+  align-self: flex-start;
+  border-bottom-left-radius: 4px;
+}
+
+.chat-input-area {
+  display: flex;
+  gap: 8px;
+  padding: 16px;
+  border-top: 1px solid #27272a;
+}
+
+.chat-input-area input {
+  flex: 1;
+  padding: 12px;
+  border: none;
+  border-radius: 24px;
+  background: #1a1a1a;
+  color: white;
+  font-size: 14px;
+}
+
+.chat-input-area button {
+  background: #ff0050;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 24px;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+/* Modal de live */
+.live-modal {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: #000;
+  z-index: 200;
+  flex-direction: column;
+}
+
+.live-video {
+  flex: 1;
+  background: #111;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.live-stream {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #1a1a1a;
+}
+
+.live-chat {
+  height: 300px;
+  background: rgba(0,0,0,0.8);
+  backdrop-filter: blur(10px);
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid #ff0050;
+}
+
+.live-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.live-message {
+  font-size: 13px;
+  padding: 4px 8px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 8px;
+}
+
+.live-input-area {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+}
+
+.live-input-area input {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  border-radius: 20px;
+  background: #27272a;
+  color: white;
+}
+
+.live-input-area button {
+  background: #ff0050;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 20px;
+  color: white;
+  cursor: pointer;
+}
+
+.live-badge {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  background: red;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: bold;
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+.close-live {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  background: rgba(0,0,0,0.7);
+  border: none;
+  color: white;
+  font-size: 24px;
+  cursor: pointer;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+
+/* Indicador de perfil */
+.profile-badge {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  z-index: 15;
+  background: rgba(0,0,0,0.6);
+  padding: 8px 12px;
+  border-radius: 30px;
+  font-size: 12px;
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+}
+</style>
+</head>
+<body>
+
+<div class="feed" id="feed"></div>
+
+<div class="nav">
+  <button class="nav-btn active" data-nav="feed">🏠</button>
+  <button class="nav-btn" data-nav="live">🔴 Live</button>
+  <button class="nav-btn" data-nav="messages">💬</button>
+  <button class="nav-btn" data-nav="profile">👤</button>
+</div>
+
+<!-- Modal de Mensagens -->
+<div id="messagesModal" class="modal">
+  <div class="modal-header">
+    <h2>Mensagens</h2>
+    <button class="close-modal" onclick="closeMessagesModal()">✕</button>
+  </div>
+  <div id="chatList" class="chat-list"></div>
+  <div id="chatWindow" class="chat-window">
+    <div class="modal-header" style="padding: 12px;">
+      <button onclick="backToChatList()" style="background:none;border:none;color:white;font-size:20px;">← Voltar</button>
+      <h3 id="chatWithName"></h3>
+      <button class="close-modal" onclick="closeMessagesModal()">✕</button>
+    </div>
+    <div id="chatMessages" class="chat-messages"></div>
+    <div class="chat-input-area">
+      <input type="text" id="messageInput" placeholder="Digite uma mensagem...">
+      <button onclick="sendMessage()">Enviar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de Live -->
+<div id="liveModal" class="live-modal">
+  <div class="live-video">
+    <video id="liveVideo" class="live-stream" autoplay muted loop></video>
+    <div class="live-badge">🔴 AO VIVO</div>
+    <button class="close-live" onclick="closeLive()">✕</button>
+  </div>
+  <div class="live-chat">
+    <div id="liveMessages" class="live-messages"></div>
+    <div class="live-input-area">
+      <input type="text" id="liveChatInput" placeholder="Comente na live...">
+      <button onclick="sendLiveMessage()">Enviar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ========== DADOS DO SISTEMA ==========
+// Usuário atual (logado)
+const currentUser = {
+  id: "user_1",
+  username: "maria_silva",
+  name: "Maria Silva",
+  avatar: "MS",
+  followers: [],
+  following: []
+};
+
+// Base de dados de usuários
+let users = [
+  { id: "user_1", username: "maria_silva", name: "Maria Silva", avatar: "MS", followers: [], following: [] },
+  { id: "user_2", username: "joao_pereira", name: "João Pereira", avatar: "JP", followers: [], following: [] },
+  { id: "user_3", username: "ana_costa", name: "Ana Costa", avatar: "AC", followers: [], following: [] },
+  { id: "user_4", username: "lucas_lima", name: "Lucas Lima", avatar: "LL", followers: [], following: [] }
+];
+
+// Vídeos (feed)
+let videos = [
+  { id: 1, userId: "user_2", username: "joao_pereira", caption: "🔥 Aventura radical! #NovaSocial", videoUrl: "https://www.w3schools.com/html/mov_bbb.mp4", likes: 0, likedBy: [] },
+  { id: 2, userId: "user_3", username: "ana_costa", caption: "🚀 Dia produtivo! E vocês?", videoUrl: "https://www.w3schools.com/html/movie.mp4", likes: 0, likedBy: [] },
+  { id: 3, userId: "user_4", username: "lucas_lima", caption: "🎮 Gameplay épica! Segue aí", videoUrl: "https://www.w3schools.com/html/mov_bbb.mp4", likes: 0, likedBy: [] }
+];
+
+// Mensagens privadas
+let messages = [
+  { id: "msg1", from: "user_2", to: "user_1", text: "Olá! Gostei do seu perfil!", timestamp: Date.now() - 3600000 },
+  { id: "msg2", from: "user_1", to: "user_2", text: "Obrigada! O seu conteúdo é incrível!", timestamp: Date.now() - 3000000 },
+  { id: "msg3", from: "user_3", to: "user_1", text: "Vamos colaborar?", timestamp: Date.now() - 1800000 }
+];
+
+// Live simulada
+let liveActive = false;
+let liveStreamUrl = "https://www.w3schools.com/html/mov_bbb.mp4";
+let liveChatMessages = [
+  { user: "joao_pereira", text: "Primeiro! 🔥" },
+  { user: "ana_costa", text: "Que live top!" }
+];
+
+// Estado do feed renderizado
+let feedContainer = document.getElementById("feed");
+let currentChatWith = null;
+
+// Função para renderizar feed
+function renderFeed() {
+  feedContainer.innerHTML = "";
+  videos.forEach(video => {
+    const videoCard = document.createElement("div");
+    videoCard.className = "video-card";
+    
+    const videoEl = document.createElement("video");
+    videoEl.src = video.videoUrl;
+    videoEl.autoplay = false;
+    videoEl.loop = true;
+    videoEl.muted = true;
+    videoEl.playsInline = true;
+    
+    const user = users.find(u => u.id === video.userId);
+    const isFollowing = currentUser.following.includes(video.userId);
+    
+    videoCard.innerHTML = `
+      <div class="overlay">
+        <div class="username">
+          <strong>@${video.username}</strong>
+          <button class="follow-btn ${isFollowing ? 'following' : ''}" data-userid="${video.userId}" onclick="toggleFollow(event, '${video.userId}')">
+            ${isFollowing ? 'Seguindo' : 'Seguir'}
+          </button>
+        </div>
+        <div class="caption">${video.caption}</div>
+      </div>
+      <div class="actions">
+        <button class="action-btn" onclick="likeVideo(${video.id}, this)">
+          ❤️ <span id="like-count-${video.id}">${video.likes}</span>
+        </button>
+        <button class="action-btn" onclick="openChatWithUser('${video.userId}', '${video.username}')">
+          💬 <span>Msg</span>
+        </button>
+        <button class="action-btn" onclick="shareVideo()">
+          📤 <span>Share</span>
+        </button>
+      </div>
+    `;
+    
+    videoCard.prepend(videoEl);
+    feedContainer.appendChild(videoCard);
+    
+    // Observer para autoplay
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          videoEl.play().catch(e => console.log);
+        } else {
+          videoEl.pause();
+        }
+      });
+    }, { threshold: 0.6 });
+    observer.observe(videoCard);
+  });
+}
+
+// Curtir vídeo
+function likeVideo(videoId, btnElement) {
+  const video = videos.find(v => v.id === videoId);
+  if (!video) return;
+  
+  if (video.likedBy.includes(currentUser.id)) {
+    video.likes--;
+    video.likedBy = video.likedBy.filter(id => id !== currentUser.id);
+  } else {
+    video.likes++;
+    video.likedBy.push(currentUser.id);
+  }
+  
+  const countSpan = document.getElementById(`like-count-${videoId}`);
+  if (countSpan) countSpan.innerText = video.likes;
+  
+  const heartBtn = btnElement;
+  if (video.likedBy.includes(currentUser.id)) {
+    heartBtn.classList.add("liked");
+  } else {
+    heartBtn.classList.remove("liked");
+  }
+}
+
+// Seguir / Deixar de seguir
+function toggleFollow(event, userId) {
+  event.stopPropagation();
+  const isFollowing = currentUser.following.includes(userId);
+  
+  if (isFollowing) {
+    currentUser.following = currentUser.following.filter(id => id !== userId);
+    const targetUser = users.find(u => u.id === userId);
+    if (targetUser) {
+      targetUser.followers = targetUser.followers.filter(id => id !== currentUser.id);
+    }
+  } else {
+    currentUser.following.push(userId);
+    const targetUser = users.find(u => u.id === userId);
+    if (targetUser) {
+      targetUser.followers.push(currentUser.id);
+    }
+  }
+  
+  // Atualiza botão no DOM
+  const btn = event.target;
+  if (currentUser.following.includes(userId)) {
+    btn.innerText = "Seguindo";
+    btn.classList.add("following");
+  } else {
+    btn.innerText = "Seguir";
+    btn.classList.remove("following");
+  }
+  
+  // Feedback
+  showToast(isFollowing ? "Deixou de seguir" : "Agora você segue!");
+}
+
+function shareVideo() {
+  showToast("📤 Link copiado para compartilhar!");
+}
+
+function showToast(msg) {
+  let toast = document.createElement("div");
+  toast.innerText = msg;
+  toast.style.position = "fixed";
+  toast.style.bottom = "80px";
+  toast.style.left = "50%";
+  toast.style.transform = "translateX(-50%)";
+  toast.style.backgroundColor = "rgba(0,0,0,0.8)";
+  toast.style.color = "white";
+  toast.style.padding = "10px 20px";
+  toast.style.borderRadius = "30px";
+  toast.style.zIndex = "300";
+  toast.style.fontSize = "14px";
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 2000);
+}
+
+// ========== SISTEMA DE MENSAGENS ==========
+function openMessagesModal() {
+  const modal = document.getElementById("messagesModal");
+  modal.style.display = "flex";
+  renderChatList();
+  document.getElementById("chatWindow").style.display = "none";
+  document.getElementById("chatList").style.display = "block";
+  currentChatWith = null;
+}
+
+function closeMessagesModal() {
+  document.getElementById("messagesModal").style.display = "none";
+}
+
+function renderChatList() {
+  const chatListDiv = document.getElementById("chatList");
+  // Usuários que têm conversa ou todos os outros
+  const usersWithMessages = new Set();
+  messages.forEach(msg => {
+    if (msg.to === currentUser.id) usersWithMessages.add(msg.from);
+    if (msg.from === currentUser.id) usersWithMessages.add(msg.to);
+  });
+  
+  // Adicionar usuários que não tem conversa ainda
+  const allUsersToShow = users.filter(u => u.id !== currentUser.id);
+  
+  chatListDiv.innerHTML = "";
+  allUsersToShow.forEach(user => {
+    const lastMsg = messages.filter(m => (m.from === user.id && m.to === currentUser.id) || (m.from === currentUser.id && m.to === user.id)).sort((a,b) => b.timestamp - a.timestamp)[0];
+    const lastMsgText = lastMsg ? lastMsg.text : "Nenhuma mensagem";
+    
+    const chatItem = document.createElement("div");
+    chatItem.className = "chat-item";
+    chatItem.innerHTML = `
+      <div class="chat-avatar">${user.avatar}</div>
+      <div class="chat-info">
+        <h4>@${user.username}</h4>
+        <p>${lastMsgText.substring(0, 30)}</p>
+      </div>
+    `;
+    chatItem.onclick = () => openChatWith(user.id, user.username);
+    chatListDiv.appendChild(chatItem);
+  });
+}
+
+function openChatWith(userId, username) {
+  currentChatWith = userId;
+  document.getElementById("chatList").style.display = "none";
+  document.getElementById("chatWindow").style.display = "flex";
+  document.getElementById("chatWithName").innerText = `@${username}`;
+  renderChatMessages(userId);
+}
+
+function openChatWithUser(userId, username) {
+  openMessagesModal();
+  setTimeout(() => openChatWith(userId, username), 100);
+}
+
+function renderChatMessages(userId) {
+  const chatMessagesDiv = document.getElementById("chatMessages");
+  const userMessages = messages.filter(m => 
+    (m.from === currentUser.id && m.to === userId) ||
+    (m.from === userId && m.to === currentUser.id)
+  ).sort((a,b) => a.timestamp - b.timestamp);
+  
+  chatMessagesDiv.innerHTML = "";
+  userMessages.forEach(msg => {
+    const msgDiv = document.createElement("div");
+    msgDiv.className = `message ${msg.from === currentUser.id ? 'sent' : 'received'}`;
+    msgDiv.innerText = msg.text;
+    chatMessagesDiv.appendChild(msgDiv);
+  });
+  chatMessagesDiv.scrollTop = chatMessagesDiv.scrollHeight;
+}
+
+function sendMessage() {
+  const input = document.getElementById("messageInput");
+  const text = input.value.trim();
+  if (!text || !currentChatWith) return;
+  
+  const newMsg = {
+    id: Date.now().toString(),
+    from: currentUser.id,
+    to: currentChatWith,
+    text: text,
+    timestamp: Date.now()
+  };
+  messages.push(newMsg);
+  renderChatMessages(currentChatWith);
+  input.value = "";
+}
+
+function backToChatList() {
+  document.getElementById("chatWindow").style.display = "none";
+  document.getElementById("chatList").style.display = "block";
+  renderChatList();
+  currentChatWith = null;
+}
+
+// ========== SISTEMA DE LIVE ==========
+function openLiveStream() {
+  const modal = document.getElementById("liveModal");
+  modal.style.display = "flex";
+  const videoPlayer = document.getElementById("liveVideo");
+  videoPlayer.src = liveStreamUrl;
+  videoPlayer.play().catch(e => console.log);
+  renderLiveChat();
+  
+  // Simular novas mensagens a cada 8 segundos
+  if (window.liveInterval) clearInterval(window.liveInterval);
+  window.liveInterval = setInterval(() => {
+    if (liveActive) {
+      const fakeMessages = ["🔥🔥", "Manda ver!", "Top demais", "Incrível!", "👏👏"];
+      const randomUser = users[Math.floor(Math.random() * users.length)];
+      const fakeMsg = { user: randomUser.username, text: fakeMessages[Math.floor(Math.random() * fakeMessages.length)] };
+      liveChatMessages.push(fakeMsg);
+      renderLiveChat();
+    }
+  }, 10000);
+  liveActive = true;
+}
+
+function closeLive() {
+  const modal = document.getElementById("liveModal");
+  modal.style.display = "none";
+  const videoPlayer = document.getElementById("liveVideo");
+  videoPlayer.pause();
+  if (window.liveInterval) clearInterval(window.liveInterval);
+  liveActive = false;
+}
+
+function renderLiveChat() {
+  const liveMsgDiv = document.getElementById("liveMessages");
+  liveMsgDiv.innerHTML = "";
+  liveChatMessages.slice(-30).forEach(msg => {
+    const msgEl = document.createElement("div");
+    msgEl.className = "live-message";
+    msgEl.innerHTML = `<strong>${msg.user}</strong> ${msg.text}`;
+    liveMsgDiv.appendChild(msgEl);
+  });
+  liveMsgDiv.scrollTop = liveMsgDiv.scrollHeight;
+}
+
+function sendLiveMessage() {
+  const input = document.getElementById("liveChatInput");
+  const text = input.value.trim();
+  if (!text) return;
+  liveChatMessages.push({ user: currentUser.username, text: text });
+  renderLiveChat();
+  input.value = "";
+}
+
+// Navegação entre telas
+function navigateTo(screen) {
+  if (screen === 'feed') {
+    document.querySelector(".feed").style.display = "block";
+    closeMessagesModal();
+    closeLive();
+  } else if (screen === 'messages') {
+    openMessagesModal();
+  } else if (screen === 'live') {
+    openLiveStream();
+  } else if (screen === 'profile') {
+    showToast(`👤 Perfil: @${currentUser.username} | Seguidores: ${users.find(u=>u.id===currentUser.id)?.followers.length || 0} | Seguindo: ${curr
